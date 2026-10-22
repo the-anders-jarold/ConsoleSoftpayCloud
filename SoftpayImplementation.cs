@@ -4,6 +4,8 @@ using System.Collections.Specialized;
 using System.Linq.Expressions;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.Unicode;
 using System.Web;
 
 namespace ConsoleSoftpayCloud
@@ -196,11 +198,53 @@ namespace ConsoleSoftpayCloud
             var request = builder.SetRequestId(requestId)
                 .SetAmount(amount)
                 .SetCurrenceyCode("SEK")
+                .SetPosReferenceNumber($"AJTEST{DateTime.Now.ToString("HHmmss")}")
+                .SetTipPrompt(false)
+                .Build();
+
+            var response = await request.SendAsync();
+            string responsestring = await response.Content.ReadAsStringAsync();
+            JsonNicely(responsestring);
+
+            return true;
+        }
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="amount"></param>
+        /// <returns></returns>
+        public async Task<bool> MakePaymentPollResult(int amount)
+        {
+            string requestId = await CreatePayment();
+            if (string.IsNullOrEmpty(requestId))
+                return false;
+
+            CurrentRequestId = requestId;
+
+            var builder = new PaymentRequest.PaymentRequestBuilder(this);
+            var request = builder.SetRequestId(requestId)
+                .SetAmount(amount)
+                .SetCurrenceyCode("SEK")
                 .Build();
 
             var response = await request.SendAsync();
             string responsestring = await response.Content.ReadAsStringAsync();
             Console.WriteLine(responsestring);
+
+            bool xit = false;
+            do
+            {
+                Task.Delay(300);
+                string jsonresponse = await GetTransactionStatus();
+                JsonDocument jdoc = JsonDocument.Parse(jsonresponse);
+                if (jdoc.RootElement.TryGetProperty("state", out JsonElement state))
+                {
+                    xit = (0 == state.ToString().CompareTo("COMPLETED"));
+                }
+
+            } while (!xit);
+
+            await GetReceipt();
 
             return true;
         }
@@ -208,7 +252,7 @@ namespace ConsoleSoftpayCloud
         /// 
         /// </summary>
         /// <returns></returns>
-        public async Task<bool> GetTransactionStatus()
+        public async Task<string> GetTransactionStatus()
         {
             var request = new TransactionRequest.TransactionRequestBuilder(this)
                 .SetRequestId(CurrentRequestId)
@@ -216,9 +260,9 @@ namespace ConsoleSoftpayCloud
 
             var response = await request.SendAsync();
             string responsestring = await response.Content.ReadAsStringAsync();
-            Console.WriteLine(responsestring);
+            JsonNicely(responsestring);
 
-            return true;
+            return responsestring;
         }
         /// <summary>
         /// 
@@ -249,7 +293,7 @@ namespace ConsoleSoftpayCloud
                     .Build();
                 var response = await request.SendAsync();
                 string responsestring = await response.Content.ReadAsStringAsync();
-                Console.WriteLine(responsestring);
+                JsonNicely(responsestring);
             }
             return true;
         }
@@ -303,5 +347,23 @@ namespace ConsoleSoftpayCloud
             }
 
         }
+        protected async Task EnableAbortWhileWaiting(Task aTask)
+        {
+            Console.ForegroundColor = ConsoleUI.AbortColor;
+            ConsoleUI.DisplayAnyKey("Processing. Press any key to abort.");
+            while (!aTask.IsCompleted)
+            {
+                if (Console.KeyAvailable)
+                {
+                    ConsoleUI.DisplayInfoMessage("Abort requested...");
+                    ConsoleKeyInfo keyInfo = Console.ReadKey(intercept: true);
+                    await AbortAsync();
+                }
+                Task.Delay(100); // Adjust the delay as needed
+
+            }
+            ConsoleUI.DisplayInfoMessage("Task completed.");
+        }
+
     }
 }

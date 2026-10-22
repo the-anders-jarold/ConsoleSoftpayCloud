@@ -20,7 +20,7 @@ namespace ConsoleSoftpayCloud
         public class PaymentOptions
         {
             public string Receipt { get; set; } = "LOCAL";
-            public string CardHolderLocale { get; set; } = "en";
+            public string CardHolderLocale { get; set; } = "sv";
             public bool AmountIsoCodes { get; set; } = false;
             public string BatchType { get; set; } = "0";
             public int SwitchBackTimeout { get; set; } = 5000;
@@ -66,6 +66,21 @@ namespace ConsoleSoftpayCloud
             public PaymentRequestBuilder SetCurrenceyCode(string code)
             {
                 ((PaymentRequest)request).CurrencyCode = code;
+                return this;
+            }
+            public PaymentRequestBuilder SetPosReferenceNumber(string reference)
+            {
+                ((PaymentRequest)request).PosReferenceNumber = reference;
+                return this;
+            }
+            public PaymentRequestBuilder SetEmployeeReference(string reference)
+            {
+                ((PaymentRequest)request).EmployeeReference = reference;
+                return this;
+            }
+            public PaymentRequestBuilder SetTipPrompt(bool usetip)
+            {
+                ((PaymentRequest)request).Options.Tipping.TipPrompt = usetip;
                 return this;
             }
 

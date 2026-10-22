@@ -17,6 +17,7 @@ namespace ConsoleSoftpayCloud
             GetTerminals,
             UseAppId,
             MakePayment,
+            MakePaymentPoll,
             Abort,
             GetTransactionStatus,
             GetReceipt,
@@ -29,6 +30,7 @@ namespace ConsoleSoftpayCloud
             "Get Terminals",
             "Use AppId",
             "Make Payment",
+            "Make Payment n poll",
             "Abort",
             "Get TransactionStatus",
             "Get Receipt",
@@ -123,31 +125,45 @@ namespace ConsoleSoftpayCloud
                             impl.MakePayment(amount);
                         }
                         break;
+                    case (int)MenuOptions.MakePaymentPoll:
+                        ConsoleUI.DisplayInfoMessage($"Merchant reference: {impl.MerchantReference}");
+                        ConsoleUI.DisplayInfoMessage($"Store Id: {impl.StoreId}");
+                        ConsoleUI.DisplayInfoMessage($"App Id:   {impl.AppId}");
+                        if (string.IsNullOrEmpty(impl.AppId) || string.IsNullOrEmpty(impl.MerchantReference))
+                        {
+                            ConsoleUI.DisplayFailureMessage("Missing MerchantReference or AppId");
+                        }
+                        else
+                        {
+                            int amount = GetAmountFromUser();
+                            impl.MakePaymentPollResult(amount);
+                        }
+                        break;
                     case (int)MenuOptions.Abort:
-                        impl.AbortAsync();
-                        break;
+                            impl.AbortAsync();
+                            break;
 
-                    case (int)MenuOptions.GetTransactionStatus:
-                        Console.SetCursorPosition(0, cursorBelowLastResult.top);
-                        impl.GetTransactionStatus();
-                        break;
+                        case (int)MenuOptions.GetTransactionStatus:
+                            Console.SetCursorPosition(0, cursorBelowLastResult.top);
+                            impl.GetTransactionStatus();
+                            break;
 
-                    case (int)MenuOptions.GetReceipt:
-                        Console.SetCursorPosition(0, cursorBelowLastResult.top);
-                        impl.GetReceipt();
-                        break;
+                        case (int)MenuOptions.GetReceipt:
+                            Console.SetCursorPosition(0, cursorBelowLastResult.top);
+                            impl.GetReceipt();
+                            break;
 
-                    case (int)MenuOptions.Exit:
-                        // Exit option
-                        ConsoleUI.DisplayInfoMessage("Exit");
-                        ConsoleUI.DisplayInfoMessage("Exiting the application...");
-                        Console.ResetColor();
-                        break;
+                        case (int)MenuOptions.Exit:
+                            // Exit option
+                            ConsoleUI.DisplayInfoMessage("Exit");
+                            ConsoleUI.DisplayInfoMessage("Exiting the application...");
+                            Console.ResetColor();
+                            break;
 
-                    default:
-                        ConsoleUI.DisplayFailureMessage("Invalid selection. Please try again.");
-                        break;
-                }
+                        default:
+                            ConsoleUI.DisplayFailureMessage("Invalid selection. Please try again.");
+                            break;
+                        }
             }
         }
 
