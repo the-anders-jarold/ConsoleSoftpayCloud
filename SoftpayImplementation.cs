@@ -1,4 +1,5 @@
 ﻿using System;
+using System.ComponentModel;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Linq.Expressions;
@@ -10,7 +11,7 @@ using System.Web;
 
 namespace ConsoleSoftpayCloud
 {
-    public class SoftpayImplementation : ISoftpayImplementation
+    public class SoftpayImplementation : INotifyPropertyChanged, ISoftpayImplementation
     {
         IConfigService configService;
         ICloudConnectService cloudConnectService;
@@ -70,7 +71,19 @@ namespace ConsoleSoftpayCloud
             }
         }
         private string currentRequestId = string.Empty;
+
         public string CurrentRequestId { get; set; }
+        public string JsonResult { get; set; } // to show
+        public string TransactionResult { get; set; }
+        public string FailureMessage { get; set; }
+        public class DisplayMessage
+        {
+            public ConsoleColor ConsoleColor { get; set; }
+            public string Message { get; set; }
+        };
+        DisplayMessage ToDisplay { get; set; }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
 
         internal SoftpayImplementation(IConfigService cfg, ICloudConnectService connectService)
         {
@@ -124,7 +137,8 @@ namespace ConsoleSoftpayCloud
             JsonDocument jdoc = JsonDocument.Parse(responsestring);
             var options = new JsonSerializerOptions() { WriteIndented = true };
 
-            Console.WriteLine(JsonSerializer.Serialize(jdoc.RootElement, options));
+            JsonResult = JsonSerializer.Serialize(jdoc.RootElement, options);
+            RaisePropertyChanged(nameof(JsonResult)); 
 
             return true;
         }
@@ -147,7 +161,8 @@ namespace ConsoleSoftpayCloud
             JsonDocument jdoc = JsonDocument.Parse(responsestring);
             var options = new JsonSerializerOptions() { WriteIndented = true, };
 
-            Console.WriteLine(JsonSerializer.Serialize(jdoc.RootElement, options));
+            JsonResult = JsonSerializer.Serialize(jdoc.RootElement, options);
+            RaisePropertyChanged(nameof(JsonResult)); Console.WriteLine();
 
 
             return true;
@@ -172,11 +187,14 @@ namespace ConsoleSoftpayCloud
             {
                 JsonDocument jdoc = JsonDocument.Parse(responsestring);
                 var options = new JsonSerializerOptions() { WriteIndented = true };
-                Console.WriteLine(JsonSerializer.Serialize(jdoc.RootElement, options));
+
+                JsonResult = JsonSerializer.Serialize(jdoc.RootElement, options);
+                RaisePropertyChanged(nameof(JsonResult)); Console.WriteLine();
             }
             catch (Exception e)
             {
-                ConsoleUI.DisplayFailureMessage(responsestring);
+                FailureMessage = responsestring;
+                RaisePropertyChanged(nameof(FailureMessage));
             }
 
             return true;
@@ -329,7 +347,7 @@ namespace ConsoleSoftpayCloud
             }
             catch (Exception e)
             {
-                ConsoleUI.DisplayFailureMessage($"Faild to get request Id: {responsestring}");
+                ConsoleUI.DisplayFailureMessage($"Failed to get request Id: {responsestring}");
             }
             return result;
         }
@@ -339,11 +357,13 @@ namespace ConsoleSoftpayCloud
             {
                 JsonDocument jdoc = JsonDocument.Parse(json);
                 var options = new JsonSerializerOptions() { WriteIndented = true };
-                Console.WriteLine(JsonSerializer.Serialize(jdoc.RootElement, options));
+                JsonResult = JsonSerializer.Serialize(jdoc.RootElement, options);
+                RaisePropertyChanged(nameof(JsonResult));
             }
             catch (Exception e)
             {
-                ConsoleUI.DisplayFailureMessage(json);
+                FailureMessage = json;
+                RaisePropertyChanged(nameof(FailureMessage));
             }
 
         }
@@ -363,6 +383,11 @@ namespace ConsoleSoftpayCloud
 
             }
             ConsoleUI.DisplayInfoMessage("Task completed.");
+        }
+        private void RaisePropertyChanged(string propertyName)
+        {
+            // take a copy to prevent thread issues
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
         }
 
     }

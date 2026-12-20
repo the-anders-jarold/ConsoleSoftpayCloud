@@ -42,7 +42,25 @@ namespace ConsoleSoftpayCloud
         public MainProcessLoop(SoftpayImplementation softpayimpl)
         {
             impl = softpayimpl;
+            impl.PropertyChanged += Impl_PropertyChanged;
         }
+
+        private void Impl_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            switch (e.PropertyName)
+            {
+                case nameof(impl.JsonResult):
+                    ConsoleUI.DisplaySuccessMessage(impl.JsonResult);
+                    break;
+                case nameof(impl.FailureMessage):
+                    ConsoleUI.DisplayFailureMessage(impl.FailureMessage);
+                    break;
+                case nameof
+
+            };
+            
+        }
+
         public async Task Run()
         {
             CancellationTokenSource cts = new CancellationTokenSource();
